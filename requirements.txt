@@ -1,0 +1,27 @@
+# ============================================================================
+# TechVest Recruitment Agent – Python Dependencies
+# ============================================================================
+# Core
+python-dotenv>=1.0.1
+
+# LLM / Agent orchestration
+langchain>=0.3.0
+langchain-core>=0.3.0
+langchain-community>=0.3.0
+langgraph>=0.2.0
+openai>=1.50.0            # used by LangChain for OpenRouter-compatible calls
+langchain-openai>=0.2.0   # ChatOpenAI wrapper for OpenRouter
+
+# Web UI
+streamlit>=1.38.0
+
+# Data validation
+pydantic>=2.9.0
+pydantic-settings>=2.5.0
+
+# HTTP / utilities
+httpx>=0.28.0
+requests>=2.32.0
+
+# Optional – structured parsing
+typing-extensions>=4.12.0

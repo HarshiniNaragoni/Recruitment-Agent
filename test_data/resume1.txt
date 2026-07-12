@@ -1,0 +1,52 @@
+Name: Priya Sharma
+
+Email: priya.sharma@gmail.com
+
+Phone: 9876543210
+
+Education
+
+B.Tech in Computer Science
+JNTUH
+CGPA: 9.2
+
+Experience
+
+AI Engineer
+ABC Technologies
+3 Years
+
+Skills
+
+Python
+TensorFlow
+PyTorch
+SQL
+Git
+FastAPI
+LangChain
+Docker
+REST APIs
+Machine Learning
+Deep Learning
+Natural Language Processing
+
+Projects
+
+1. AI Resume Screening System
+Developed an NLP application that automatically ranked resumes using BERT.
+
+2. Chatbot using LangChain
+Built a customer support chatbot using LangChain and OpenAI APIs.
+
+3. Image Classification
+Developed an image classifier using TensorFlow achieving 95% accuracy.
+
+Certifications
+
+TensorFlow Developer Certificate
+
+Achievements
+
+Employee of the Quarter
+Published one AI research paper

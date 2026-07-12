@@ -1,0 +1,1 @@
+"""Data models for the Recruitment Agent — Pydantic schemas for all entities."""

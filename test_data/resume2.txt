@@ -1,0 +1,43 @@
+Name: Rahul Verma
+
+Email: rahul.verma@gmail.com
+
+Phone: 9988776655
+
+Education
+
+B.Tech in Information Technology
+Osmania University
+CGPA: 7.8
+
+Experience
+
+Software Developer
+XYZ Solutions
+2 Years
+
+Skills
+
+Python
+Java
+SQL
+Git
+HTML
+CSS
+JavaScript
+
+Projects
+
+1. Student Management System
+
+2. Inventory Management System
+
+3. Basic Machine Learning Model using Scikit-learn
+
+Certifications
+
+Python Programming
+
+Achievements
+
+Completed internal automation project

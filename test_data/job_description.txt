@@ -1,0 +1,45 @@
+Job Title: Junior AI Engineer
+
+Company: TechVest
+
+Location: Hyderabad
+
+Employment Type: Full-Time
+
+Job Description
+
+TechVest is looking for a Junior AI Engineer who is passionate about Artificial Intelligence and Machine Learning. The ideal candidate should have strong programming skills and experience in developing AI applications.
+
+Required Skills
+
+- Python
+- SQL
+- TensorFlow
+- Natural Language Processing (NLP)
+- Git
+- REST APIs
+
+Preferred Skills
+
+- PyTorch
+- FastAPI
+- Docker
+- LangChain
+- Prompt Engineering
+
+Experience
+
+Minimum 2 years of experience in AI or Machine Learning.
+
+Education
+
+Bachelor's Degree in Computer Science, Artificial Intelligence, Information Technology or related field.
+
+Responsibilities
+
+- Build AI applications
+- Develop Machine Learning models
+- Create REST APIs
+- Work with NLP projects
+- Collaborate using Git
+- Write clean and maintainable code
