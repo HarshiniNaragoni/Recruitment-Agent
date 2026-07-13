@@ -20,6 +20,45 @@ from models.candidate import CandidateProfile
 
 logger = logging.getLogger(__name__)
 
+def extract_json(text: str) -> str:
+    """
+    Extract the first complete JSON object from an LLM response.
+    Handles responses like:
+
+    Here is the JSON:
+    {
+        ...
+    }
+
+    or
+
+    ```json
+    {
+        ...
+    }
+    ```
+    """
+    start = text.find("{")
+    if start == -1:
+        raise ValueError("No JSON object found in LLM response.")
+
+    depth = 0
+    end = None
+
+    for i in range(start, len(text)):
+        if text[i] == "{":
+            depth += 1
+        elif text[i] == "}":
+            depth -= 1
+
+            if depth == 0:
+                end = i + 1
+                break
+
+    if end is None:
+        raise ValueError("Incomplete JSON object in LLM response.")
+
+    return text[start:end]
 
 class ParseResumeInput(BaseModel):
     """Input schema for the parse_resume tool."""
@@ -129,7 +168,8 @@ def parse_resume(resume_text: str) -> dict:
                 raw_content = raw_content[:-3]
             raw_content = raw_content.strip()
 
-        data = json.loads(raw_content)
+        json_text = extract_json(raw_content)
+        data = json.loads(json_text)
 
         def clean_none(obj):
             if isinstance(obj, dict):
@@ -149,7 +189,7 @@ def parse_resume(resume_text: str) -> dict:
     except json.JSONDecodeError as e:
         raise ValueError(
             f"Failed to parse LLM output as JSON: {e}\n"
-            f"Raw output: {response.content[:500]}"
+            f"Raw output: {raw_content[:500]}"
         )
     except Exception as e:
         raise ValueError(
