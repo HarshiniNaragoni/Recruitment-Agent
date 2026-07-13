@@ -10,6 +10,8 @@ from __future__ import annotations
 
 from typing import Annotated, Optional, TypedDict
 
+from typing_extensions import NotRequired
+
 from models.candidate import CandidateProfile
 from models.interview import InterviewProposal, InterviewSlot
 from models.rubric import Rubric
@@ -77,7 +79,6 @@ class AgentState(TypedDict):
     """Proposals awaiting human approval."""
 
     # ------------------------------------------------------------------
-    # ------------------------------------------------------------------
     # Trajectory / audit log (accumulated across nodes via custom reducer)
     # ------------------------------------------------------------------
     trajectory: Annotated[list[TrajectoryStep], _append_trajectory]
@@ -85,6 +86,27 @@ class AgentState(TypedDict):
     Ordered log of the agent's reasoning: thoughts, tool calls,
     observations, and decisions. Each entry is a structured
     TrajectoryStep that can be rendered in the UI.
+    """
+
+    # ------------------------------------------------------------------
+    # Verification (populated by the verify node)
+    # ------------------------------------------------------------------
+    verification_passed: NotRequired[Optional[bool]]
+    """
+    None = not yet verified, True = all scorecards passed verification,
+    False = one or more scorecards failed verification.
+    """
+    verification_feedback: NotRequired[dict[str, list[str]]]
+    """
+    Per-candidate error lists produced by the Verifier Agent when
+    verification fails.  Keys are candidate names, values are lists
+    of human-readable issue descriptions.  Cleared after revision.
+    """
+    revision_attempted: NotRequired[bool]
+    """
+    True once the Candidate Evaluation Agent has performed one
+    revision pass in response to verifier feedback.  Prevents
+    more than one revision cycle.
     """
 
     # ------------------------------------------------------------------

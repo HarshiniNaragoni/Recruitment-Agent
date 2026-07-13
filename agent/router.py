@@ -64,8 +64,17 @@ def route_after_coordinator(state: AgentState) -> str:
     if parsed and not scorecards:
         return route_after_parse(state)
 
-    # 4. Scored but not decided — reuse route_after_score
+    # 4. Scored but not decided — verify / revise / decide
     if scorecards and not ranked:
+        if state.get("verification_passed") is None:
+            return "verify"
+        # Verification failed and revision not yet attempted → re-score
+        if (
+            state.get("verification_passed") is False
+            and not state.get("revision_attempted", False)
+        ):
+            return "score"
+        # Verification passed, or revision exhausted → proceed to decide
         return route_after_score(state)
 
     # 5. Decided, not scheduled — reuse route_after_decide (checks qualifiers)

@@ -50,11 +50,11 @@ from agent.nodes import (
     parse_node,
     schedule_node,
     score_node,
+    verify_node,
 )
 from agent.router import (
     route_after_coordinator,
     route_after_decide,
-    route_after_guardrail,
     route_after_parse,
     route_after_schedule,
     route_after_score,
@@ -115,8 +115,17 @@ def _determine_next(state: AgentState) -> str:
     if parsed and not scorecards:
         return route_after_parse(state)
 
-    # Scored but not decided — delegate to route_after_score
+    # Scored but not decided — verify / revise / decide
     if scorecards and not ranked:
+        if state.get("verification_passed") is None:
+            return "verify"
+        # Verification failed and revision not yet attempted → re-score
+        if (
+            state.get("verification_passed") is False
+            and not state.get("revision_attempted", False)
+        ):
+            return "score"
+        # Verification passed, or revision exhausted → delegate to route_after_score
         return route_after_score(state)
 
     # Decided, not scheduled — delegate to route_after_decide (checks qualifiers)
@@ -186,18 +195,23 @@ def coordinator_node(
     config: RunnableConfig,
 ) -> dict[str, Any]:
     """
-    Coordinator Agent — inspects state, validates inputs, dispatches.
+    Recruitment Coordinator.
 
-    This is a pure orchestration node.  It performs no LLM reasoning,
-    invokes no tools, and mutates no business data.  Its only outputs
-    are a trajectory entry and a step count increment.
+    Responsibility:
+        Orchestrate the pipeline by dispatching control between specialist
+        agents. Validate that required state exists for the next stage.
 
-    Args:
-        state: Current agent state.
-        config: LangGraph run configuration.
+    State ownership:
+        Reads:  (inspect-only) parsed_profiles, scorecards, ranked_candidates,
+                interview_proposals, availability_slots, halted, resume_texts
+        Writes: trajectory, step_count
 
-    Returns:
-        Partial state update with trajectory entry and step count.
+    Behaviour:
+        Inspects the current AgentState to determine which specialist
+        agent should run next. Validates that required inputs exist
+        before dispatching. Appends a trajectory entry for auditability.
+        This agent never mutates business data — all state mutations
+        come from the specialist agents.
     """
     step_number = state.get("step_count", 0)
     next_agent = _determine_next(state)
@@ -215,13 +229,13 @@ def coordinator_node(
             timestamp=datetime.now(timezone.utc).isoformat(),
             step_number=step_number + 1,
             thought=(
-                f"Coordinator inspecting state and dispatching to "
+                f"Recruitment Coordinator: Inspecting state and dispatching to "
                 f"{next_agent}."
             ),
             selected_tool=None,
             tool_input_summary=None,
             observation=None,
-            decision=f"State validated. Dispatching to {next_agent}.",
+            decision=f"Recruitment Coordinator: State validated. Dispatching to {next_agent}.",
             candidate_id=None,
         )
     ]
@@ -266,6 +280,7 @@ def build_graph() -> StateGraph:
     builder.add_node("coordinator", coordinator_node)
     builder.add_node("parse", parse_node)
     builder.add_node("score", score_node)
+    builder.add_node("verify", verify_node)
     builder.add_node("decide", decide_node)
     builder.add_node("schedule", schedule_node)
     builder.add_node("guardrail", guardrail_node)
@@ -283,6 +298,7 @@ def build_graph() -> StateGraph:
         {
             "parse": "parse",
             "score": "score",
+            "verify": "verify",
             "decide": "decide",
             "schedule": "schedule",
             "guardrail": "guardrail",
@@ -293,6 +309,7 @@ def build_graph() -> StateGraph:
     # Every specialist routes back to coordinator
     builder.add_edge("parse", "coordinator")
     builder.add_edge("score", "coordinator")
+    builder.add_edge("verify", "coordinator")
     builder.add_edge("decide", "coordinator")
     builder.add_edge("schedule", "coordinator")
 
@@ -356,6 +373,9 @@ def run_agent(
         "availability_slots": {},
         "interview_proposals": [],
         "trajectory": [],
+        "verification_passed": None,
+        "verification_feedback": {},
+        "revision_attempted": False,
         "injection_flagged": False,
         "fairness_check_passed": None,
         "step_count": 0,

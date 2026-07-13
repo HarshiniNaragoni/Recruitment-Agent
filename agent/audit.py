@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import json
 import logging
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -45,7 +45,7 @@ def _serialise(obj: Any) -> Any:
 
 def _ensure_run_dir(thread_id: str) -> Path:
     """Create and return the directory for a specific run's audit files."""
-    timestamp = datetime.utcnow().strftime("%Y%m%d_%H%M%S")
+    timestamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
     safe_id = thread_id.replace("/", "_").replace(":", "_")
     run_dir = AUDIT_DIR / f"run_{safe_id}_{timestamp}"
     run_dir.mkdir(parents=True, exist_ok=True)
@@ -111,7 +111,7 @@ def save_shortlist(
             })
 
     data = {
-        "generated_at": datetime.utcnow().isoformat(),
+        "generated_at": datetime.now(timezone.utc).isoformat(),
         "total_candidates": len(ranked_candidates),
         "shortlisted": [e for e in entries if e["recommendation"] == "interview"],
         "all_ranked": entries,
@@ -196,7 +196,7 @@ def save_guardrails(
     path = run_dir / "guardrails.json"
 
     data = {
-        "generated_at": datetime.utcnow().isoformat(),
+        "generated_at": datetime.now(timezone.utc).isoformat(),
         "injection_detection": {
             "flagged": injection_flagged,
             "status": "blocked" if injection_flagged else "passed",
