@@ -3,12 +3,90 @@ Conditional routing logic for the LangGraph agent graph.
 
 Router functions determine which node to execute next based on the
 current AgentState. They are used as `conditional_edges` in the graph.
+
+The coordinator uses these functions to determine the next specialist
+to dispatch.  ``route_after_coordinator`` is the single entry point
+for all routing decisions made by the coordinator node.
 """
 
 from __future__ import annotations
 
 from agent.state import AgentState
 
+
+# ---------------------------------------------------------------------------
+# Coordinator router — inspects state and delegates to specialist routers
+# ---------------------------------------------------------------------------
+
+def route_after_coordinator(state: AgentState) -> str:
+    """
+    Determine the next node to execute based on the current AgentState.
+
+    This is the coordinator's sole routing function.  It inspects which
+    state fields are populated and delegates to the existing specialist
+    routing functions wherever possible.
+
+    State inspection order:
+    1. ``halted``                        → END
+    2. no ``parsed_profiles``            → parse
+    3. ``parsed_profiles``, no ``scorecards`` → route_after_parse
+    4. ``scorecards``, no ``ranked_candidates`` → route_after_score
+    5. ``ranked_candidates``, no ``interview_proposals`` → route_after_decide
+       (with avail_slots guard against re-dispatch)
+    6. ``interview_proposals`` present   → route_after_schedule
+    7. otherwise                         → END
+
+    Args:
+        state: Current agent state.
+
+    Returns:
+        Name of the next node to execute.
+    """
+    parsed = state.get("parsed_profiles", {})
+    scorecards = state.get("scorecards", {})
+    ranked = state.get("ranked_candidates", [])
+    proposals = state.get("interview_proposals")
+    halted = state.get("halted", False)
+
+    # 1. Pipeline halted — nothing more to do
+    if halted:
+        return "__end__"
+
+    # 2. No parsed profiles yet — dispatch to parse
+    if not parsed and state.get("resume_texts"):
+        # Guard: if coordinator has already dispatched (step_count > 1),
+        # parse was attempted but produced no profiles. Do not re-dispatch.
+        if state.get("step_count", 0) > 1:
+            return "guardrail"
+        return "parse"
+
+    # 3. Parsed but not scored — reuse route_after_parse (checks injection)
+    if parsed and not scorecards:
+        return route_after_parse(state)
+
+    # 4. Scored but not decided — reuse route_after_score
+    if scorecards and not ranked:
+        return route_after_score(state)
+
+    # 5. Decided, not scheduled — reuse route_after_decide (checks qualifiers)
+    if ranked and not proposals:
+        # Guard: if schedule already ran (slots exist) but produced no
+        # proposals, skip re-dispatch and go straight to guardrail.
+        if state.get("availability_slots"):
+            return "guardrail"
+        return route_after_decide(state)
+
+    # 6. Proposals present (human gate resumed) — reuse route_after_schedule
+    if proposals:
+        return route_after_schedule(state)
+
+    # 7. Nothing left to do
+    return "__end__"
+
+
+# ---------------------------------------------------------------------------
+# Specialist routers (unchanged — kept for backward compatibility)
+# ---------------------------------------------------------------------------
 
 def route_after_parse(state: AgentState) -> str:
     """
